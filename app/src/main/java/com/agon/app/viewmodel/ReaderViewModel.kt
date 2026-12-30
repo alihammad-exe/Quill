@@ -14,6 +14,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -73,19 +74,18 @@ class ReaderViewModel(application: Application) : AndroidViewModel(application) 
                         if (pfd != null) {
                             renderer = PdfRenderer(pfd!!)
                             _totalPages.value = renderer!!.pageCount
-                            renderPage(0)
 
-                            // Load reading progress
-                            prefs.getReadingProgress(currentUri).collect { page ->
-                                if (page > 0 && page < _totalPages.value) {
-                                    _currentPage.value = page
-                                    renderPage(page)
+                            // Load initial reading progress once (do NOT collect infinitely here)
+                            val savedPage = prefs.getReadingProgress(currentUri).first()
+                            val initialPage = if (savedPage in 0 until _totalPages.value) savedPage else 0
+                            _currentPage.value = initialPage
+                            renderPage(initialPage)
+
+                            // Observe bookmarks in a separate coroutine so openDocument finishes
+                            viewModelScope.launch {
+                                prefs.getBookmarks(currentUri).collect { marks ->
+                                    _bookmarks.value = marks
                                 }
-                            }
-
-                            // Load bookmarks
-                            prefs.getBookmarks(currentUri).collect { marks ->
-                                _bookmarks.value = marks
                             }
                         } else {
                             _error.value = "Unable to open document"

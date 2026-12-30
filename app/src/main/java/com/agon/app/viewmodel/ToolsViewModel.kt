@@ -161,7 +161,7 @@ class ToolsViewModel(application: Application) : AndroidViewModel(application) {
                     }
                     pdfDocument.close()
 
-                    _result.value = outputFile.absolutePath
+                    _result.value = repo.savePdfToDownloads(outputFile)
                 } catch (e: Exception) {
                     _error.value = "Merge failed: ${e.message}"
                 }
@@ -212,7 +212,7 @@ class ToolsViewModel(application: Application) : AndroidViewModel(application) {
                     renderer.close()
                     pfd.close()
 
-                    _result.value = outputFile.absolutePath
+                    _result.value = repo.savePdfToDownloads(outputFile)
                 } catch (e: Exception) {
                     _error.value = "Split failed: ${e.message}"
                 }
@@ -293,7 +293,7 @@ class ToolsViewModel(application: Application) : AndroidViewModel(application) {
                     }
                     pdfDocument.close()
 
-                    _result.value = outputFile.absolutePath
+                    _result.value = repo.savePdfToDownloads(outputFile)
                 } catch (e: Exception) {
                     _error.value = "PDF creation failed: ${e.message}"
                 }
@@ -333,7 +333,7 @@ class ToolsViewModel(application: Application) : AndroidViewModel(application) {
                     }
                     pdfDocument.close()
 
-                    _result.value = outputFile.absolutePath
+                    _result.value = repo.savePdfToDownloads(outputFile)
                 } catch (e: Exception) {
                     _error.value = "Failed to create PDF: ${e.message}"
                 }
@@ -396,7 +396,7 @@ class ToolsViewModel(application: Application) : AndroidViewModel(application) {
                     renderer.close()
                     pfd.close()
 
-                    _result.value = outputFile.absolutePath
+                    _result.value = repo.savePdfToDownloads(outputFile)
                 } catch (e: Exception) {
                     _error.value = "Compression failed: ${e.message}"
                 }

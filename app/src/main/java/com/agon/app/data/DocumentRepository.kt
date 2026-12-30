@@ -1,12 +1,17 @@
 package com.agon.app.data
 
+import android.content.ContentValues
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.pdf.PdfRenderer
 import android.net.Uri
+import android.os.Build
+import android.os.Environment
 import android.os.ParcelFileDescriptor
+import android.provider.MediaStore
 import android.provider.OpenableColumns
 import java.io.File
+import java.io.FileInputStream
 import java.io.FileOutputStream
 
 class DocumentRepository(private val context: Context) {
@@ -138,6 +143,54 @@ class DocumentRepository(private val context: Context) {
         val dir = File(context.getExternalFilesDir(null), "Quill")
         if (!dir.exists()) dir.mkdirs()
         return dir
+    }
+
+    /**
+     * Copies a generated PDF into the public Downloads/Quill/ folder so users can
+     * immediately find it in their file manager. Returns a human-readable path.
+     */
+    fun savePdfToDownloads(sourceFile: File): String {
+        val fileName = sourceFile.name
+        return try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                val values = ContentValues().apply {
+                    put(MediaStore.Downloads.DISPLAY_NAME, fileName)
+                    put(MediaStore.Downloads.MIME_TYPE, "application/pdf")
+                    put(MediaStore.Downloads.RELATIVE_PATH, "${Environment.DIRECTORY_DOWNLOADS}/Quill")
+                }
+                val resolver = context.contentResolver
+                val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                if (uri != null) {
+                    resolver.openOutputStream(uri)?.use { out ->
+                        FileInputStream(sourceFile).use { input ->
+                            input.copyTo(out)
+                        }
+                    }
+                    "Downloads/Quill/$fileName"
+                } else {
+                    sourceFile.absolutePath
+                }
+            } else {
+                val downloadsDir = File(
+                    Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
+                    "Quill"
+                )
+                if (!downloadsDir.exists()) downloadsDir.mkdirs()
+                val destFile = getUniqueFileName(
+                    downloadsDir,
+                    sourceFile.nameWithoutExtension,
+                    sourceFile.extension.ifEmpty { "pdf" }
+                )
+                FileInputStream(sourceFile).use { input ->
+                    FileOutputStream(destFile).use { out ->
+                        input.copyTo(out)
+                    }
+                }
+                "Downloads/Quill/${destFile.name}"
+            }
+        } catch (_: Exception) {
+            sourceFile.absolutePath
+        }
     }
 
     fun getUniqueFileName(dir: File, baseName: String, extension: String): File {

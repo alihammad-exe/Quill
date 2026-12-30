@@ -11,7 +11,7 @@ android {
     buildToolsVersion = "36.0.0"
 
     defaultConfig {
-        applicationId = "com.agon.app"
+        applicationId = "com.alihammad.quill"
         minSdk = 24
         targetSdk = 36
         versionCode = 1

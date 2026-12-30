@@ -7,10 +7,12 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.*
@@ -18,12 +20,16 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.agon.app.R
 import com.agon.app.data.DocumentFormat
 import com.agon.app.data.RecentDocument
 import com.agon.app.viewmodel.HomeViewModel
@@ -32,7 +38,8 @@ import com.agon.app.viewmodel.HomeViewModel
 @Composable
 fun HomeScreen(
     onOpenDocument: (Uri) -> Unit,
-    onNavigateToSettings: () -> Unit,
+    onNavigateToImagesToPdf: () -> Unit,
+    onNavigateToScan: () -> Unit,
     viewModel: HomeViewModel = viewModel()
 ) {
     val recentDocs by viewModel.recentDocs.collectAsState()
@@ -51,27 +58,20 @@ fun HomeScreen(
             TopAppBar(
                 title = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            Icons.Outlined.Edit,
+                        Image(
+                            painter = painterResource(id = R.drawable.quill_logo),
                             contentDescription = "Quill",
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(28.dp)
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .size(32.dp)
+                                .clip(RoundedCornerShape(8.dp))
                         )
-                        Spacer(Modifier.width(8.dp))
+                        Spacer(Modifier.width(10.dp))
                         Text(
                             "Quill",
                             style = MaterialTheme.typography.headlineSmall,
                             fontWeight = FontWeight.SemiBold,
                             fontStyle = FontStyle.Italic
-                        )
-                    }
-                },
-                actions = {
-                    IconButton(onClick = onNavigateToSettings) {
-                        Icon(
-                            Icons.Outlined.Settings,
-                            contentDescription = "Settings",
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 },
@@ -131,13 +131,13 @@ fun HomeScreen(
                         icon = Icons.Outlined.PhotoLibrary,
                         label = "Images to PDF",
                         modifier = Modifier.weight(1f),
-                        onClick = { /* Navigate to tools */ }
+                        onClick = onNavigateToImagesToPdf
                     )
                     QuickActionCard(
                         icon = Icons.Outlined.CameraAlt,
                         label = "Scan",
                         modifier = Modifier.weight(1f),
-                        onClick = { /* Navigate to scanner */ }
+                        onClick = onNavigateToScan
                     )
                 }
                 Spacer(Modifier.height(24.dp))

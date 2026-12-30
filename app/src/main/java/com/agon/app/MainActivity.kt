@@ -6,10 +6,23 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Build
@@ -25,11 +38,23 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -52,7 +77,60 @@ class MainActivity : ComponentActivity() {
             val themeMode by settingsViewModel.themeMode.collectAsState()
 
             QuillTheme(themeMode = themeMode) {
-                MainApp()
+                var showSplash by remember { mutableStateOf(true) }
+                val logoScale = remember { Animatable(0.8f) }
+                val logoAlpha = remember { Animatable(0f) }
+
+                LaunchedEffect(Unit) {
+                    logoScale.animateTo(1f, tween(380, easing = FastOutSlowInEasing))
+                }
+                LaunchedEffect(Unit) {
+                    logoAlpha.animateTo(1f, tween(320))
+                    delay(350)
+                    showSplash = false
+                }
+
+                Box(modifier = Modifier.fillMaxSize()) {
+                    MainApp()
+
+                    AnimatedVisibility(
+                        visible = showSplash,
+                        enter = fadeIn(tween(150)),
+                        exit = fadeOut(tween(250))
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(MaterialTheme.colorScheme.background),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center,
+                                modifier = Modifier
+                                    .scale(logoScale.value)
+                                    .alpha(logoAlpha.value)
+                            ) {
+                                Image(
+                                    painter = painterResource(id = R.drawable.quill_logo),
+                                    contentDescription = "Quill",
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier
+                                        .size(96.dp)
+                                        .clip(RoundedCornerShape(22.dp))
+                                )
+                                Spacer(Modifier.height(16.dp))
+                                Text(
+                                    text = "Quill",
+                                    style = MaterialTheme.typography.headlineMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontStyle = FontStyle.Italic,
+                                    color = MaterialTheme.colorScheme.onBackground
+                                )
+                            }
+                        }
+                    }
+                }
             }
         }
     }
@@ -82,7 +160,11 @@ fun MainApp() {
         NavHost(
             navController = navController,
             startDestination = "home",
-            modifier = Modifier.padding(innerPadding)
+            modifier = Modifier.padding(innerPadding),
+            enterTransition = { fadeIn(tween(100)) },
+            exitTransition = { fadeOut(tween(100)) },
+            popEnterTransition = { fadeIn(tween(100)) },
+            popExitTransition = { fadeOut(tween(100)) }
         ) {
             // Main tabs
             composable("home") {
@@ -90,8 +172,11 @@ fun MainApp() {
                     onOpenDocument = { uri ->
                         navController.navigate("reader/${Uri.encode(uri.toString())}")
                     },
-                    onNavigateToSettings = {
-                        navController.navigate("settings")
+                    onNavigateToImagesToPdf = {
+                        navController.navigate("tool/images_to_pdf")
+                    },
+                    onNavigateToScan = {
+                        navController.navigate("scan")
                     }
                 )
             }
@@ -111,6 +196,11 @@ fun MainApp() {
             }
             composable("settings") {
                 SettingsScreen()
+            }
+            composable("scan") {
+                ScanToPdfScreen(
+                    onBack = { navController.popBackStack() }
+                )
             }
 
             // Reader

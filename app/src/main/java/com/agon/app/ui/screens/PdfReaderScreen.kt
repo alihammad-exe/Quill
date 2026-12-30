@@ -10,8 +10,11 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.rememberTransformableState
 import androidx.compose.foundation.gestures.transformable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.*
@@ -54,9 +57,27 @@ fun PdfReaderScreen(
     var showSearch by remember { mutableStateOf(false) }
     var showPageInput by remember { mutableStateOf(false) }
     var pageInputText by remember { mutableStateOf("") }
+    var isVerticalScroll by remember { mutableStateOf(false) }
     var scale by remember { mutableStateOf(1f) }
     var offsetX by remember { mutableStateOf(0f) }
     var offsetY by remember { mutableStateOf(0f) }
+
+    val pagerState = rememberPagerState(
+        initialPage = currentPage.coerceIn(0, (totalPages - 1).coerceAtLeast(0)),
+        pageCount = { totalPages.coerceAtLeast(1) }
+    )
+
+    LaunchedEffect(pagerState.currentPage, totalPages) {
+        if (!isVerticalScroll && totalPages > 0 && pagerState.currentPage != currentPage) {
+            viewModel.goToPage(pagerState.currentPage)
+        }
+    }
+
+    LaunchedEffect(currentPage, isVerticalScroll) {
+        if (!isVerticalScroll && totalPages > 0 && pagerState.currentPage != currentPage) {
+            pagerState.animateScrollToPage(currentPage.coerceIn(0, totalPages - 1))
+        }
+    }
 
     LaunchedEffect(documentUri) {
         viewModel.openDocument(documentUri)
@@ -95,6 +116,15 @@ fun PdfReaderScreen(
                         }
                     },
                     actions = {
+                        if (documentFormat == DocumentFormat.PDF && totalPages > 1) {
+                            IconButton(onClick = { isVerticalScroll = !isVerticalScroll }) {
+                                Icon(
+                                    if (isVerticalScroll) Icons.Outlined.ViewCarousel
+                                    else Icons.Outlined.ViewAgenda,
+                                    if (isVerticalScroll) "Swipe mode" else "Scroll mode"
+                                )
+                            }
+                        }
                         IconButton(onClick = { showSearch = !showSearch }) {
                             Icon(Icons.Outlined.Search, "Search")
                         }
@@ -265,20 +295,62 @@ fun PdfReaderScreen(
                     }
                 }
                 pageBitmap != null -> {
-                    Image(
-                        bitmap = pageBitmap!!.asImageBitmap(),
-                        contentDescription = "Page ${currentPage + 1}",
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .graphicsLayer(
-                                scaleX = scale,
-                                scaleY = scale,
-                                translationX = offsetX,
-                                translationY = offsetY
-                            )
-                            .transformable(transformState),
-                        contentScale = ContentScale.Fit
-                    )
+                    if (isVerticalScroll) {
+                        LazyColumn(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .graphicsLayer(
+                                    scaleX = scale,
+                                    scaleY = scale,
+                                    translationX = offsetX,
+                                    translationY = offsetY
+                                )
+                                .transformable(transformState),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            contentPadding = PaddingValues(vertical = 8.dp)
+                        ) {
+                            items(totalPages) { pageIdx ->
+                                LaunchedEffect(pageIdx) {
+                                    viewModel.goToPage(pageIdx)
+                                }
+                                pageBitmap?.let { bmp ->
+                                    Image(
+                                        bitmap = bmp.asImageBitmap(),
+                                        contentDescription = "Page ${pageIdx + 1}",
+                                        modifier = Modifier.fillMaxWidth(),
+                                        contentScale = ContentScale.FillWidth
+                                    )
+                                }
+                            }
+                        }
+                    } else {
+                        HorizontalPager(
+                            state = pagerState,
+                            userScrollEnabled = scale <= 1.05f,
+                            modifier = Modifier.fillMaxSize()
+                        ) { pageIdx ->
+                            if (pageIdx == currentPage && pageBitmap != null) {
+                                Image(
+                                    bitmap = pageBitmap!!.asImageBitmap(),
+                                    contentDescription = "Page ${pageIdx + 1}",
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .graphicsLayer(
+                                            scaleX = scale,
+                                            scaleY = scale,
+                                            translationX = offsetX,
+                                            translationY = offsetY
+                                        )
+                                        .transformable(transformState),
+                                    contentScale = ContentScale.Fit
+                                )
+                            } else {
+                                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                    CircularProgressIndicator(modifier = Modifier.size(32.dp))
+                                }
+                            }
+                        }
+                    }
                 }
                 documentFormat != DocumentFormat.PDF -> {
                     // Non-PDF document info
